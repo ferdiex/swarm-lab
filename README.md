@@ -15,10 +15,9 @@ and ground sensors, control timing and loudness against distance.
 **Part 1 (published):** the simulator, `check`, `run`, `eval`, `man`, the
 team template, the jam to fix and the COMPLETE sections of `agent.py`.
 
-**Part 2 (in preparation, second week of December or sooner):** training
-with a learning algorithm (`swarm optimize` with local search or evolution,
-and your own `fitness.py`) and the improvement route. You will get it with
-`git pull`.
+**Part 2 (published):** training with a search algorithm (`swarm optimize`
+and your own `fitness.py`, see [Training](#training-swarm-optimize)) and the
+improvement route. Already have a team? `git pull`, then `swarm check my_team`.
 
 ## Install
 
@@ -81,6 +80,7 @@ Updates during the course: `git pull` inside the `swarm-lab` folder.
 | `swarm run my_team --live` | one run in a live 2D window (space: pause, + and -: speed, q: quit) |
 | `swarm run my_team --snapshot end.png` | one run without a window, picture of the end |
 | `swarm eval my_team --seeds 1-10 --jobs 4` | several seeds: `runs.csv`, `robots.csv`, `summary.json`, `eval.png` |
+| `swarm optimize my_team --hours 2 --jobs 4` | train the parameters of `team.json` (`--algo hill`, `sa`, `ga` or `random`) |
 
 The team's name is the name of its folder (`my_team` in these examples):
 up to 10 letters, digits or `_`. It appears in the view and in the
@@ -115,6 +115,11 @@ from its U as its twin of the other team.
 ![Subsumption layers of the base agent: 5 food, 4 relay, 3 light, 2 sound, 1 wall, 0 explore; a higher layer that acts suppresses the layers below](docs/subsumption.png)
 
 `swarm man layers` explains when each layer acts and what it does.
+
+- `fitness.py`: `fitness(run, robots)`, how good one run was, for
+  `swarm optimize`. The template one counts the robots in their U plus a
+  bonus for reaching 5 early. Teams made before Part 2 do not have it:
+  `swarm optimize` copies the template one the first time.
 
 Percepts, the only information an agent gets:
 
@@ -156,6 +161,32 @@ ground sensors on its food), robots stopped outside their U (moved less than
 robots were in the U, seconds spent signaling outside the U, and the error if
 the agent failed. Per robot (`robots.csv`): arrival time, where it ended,
 whether it was stopped.
+
+## Training (`swarm optimize`)
+
+`swarm optimize my_team --hours 2 --jobs 4` searches for better values of the
+parameters of `team.json`, starting from yours, scored by your `fitness.py`.
+
+- **Algorithms:** `--algo hill` (hill climbing, the default), `sa` (simulated
+  annealing), `ga` (genetic algorithm) and `random` (random search: a
+  baseline that a good algorithm should not lose to).
+- **No memorizing:** every step plays NEW seeds (1000-9999), and the teams
+  being compared play the same ones. A search on a few fixed seeds learns
+  those scenes, not the task.
+- **Validation:** every 15 minutes the current team plays the seeds of
+  `team.json` (1-10); the best team is the one with the best validation.
+- **Final check:** at the end, your start point and the best team play the
+  same unseen seeds (2001-2020). The report says whether the difference is
+  real or could be luck (more than 2 standard errors away from 0).
+- **Your `team.json` is never changed.** The best values go to
+  `results/my_team/optimize/best_team.json` (with your comments), next to
+  `report.txt`, `history.csv` and `progress.png`. Copy it over your
+  `team.json` if you agree, then measure again with `swarm eval`.
+- **Pause and resume:** Ctrl+C pauses; the same command resumes. `--fresh`
+  starts again; `--out` keeps several runs apart (e.g. one per algorithm).
+- **Keep some parameters fixed:** `--fixed signals.relays,behavior.speed`.
+- **Slow computer:** `--k 6` plays 6 seeds per step instead of 12 (faster,
+  noisier). A step takes about 3 minutes on 6 cores; a night is plenty.
 
 ## Rules of the tournament (summary)
 

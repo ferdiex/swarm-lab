@@ -6,6 +6,7 @@ swarm - command line of swarm-lab.
   swarm man [name]                       the manual of the parameters (and percepts, action)
   swarm run my_team [--live]             one run (live 2D view with --live)
   swarm eval my_team [--seeds 1-10]      several seeds: CSV tables and a figure
+  swarm optimize my_team [--algo hill]   train the parameters of team.json (fitness.py)
 
 Run, eval: --rival none|sparring|FOLDER, --robots, --arena, --duration and
 --seeds override the "experiment" section of team.json.
@@ -58,7 +59,7 @@ def cmd_new(a):
         sys.exit(f"'{os.path.basename(a.folder)}' is not a valid team name: {NAME_RULE}")
     shutil.copytree(os.path.join(HERE, "template"), a.folder,
                     ignore=shutil.ignore_patterns("__pycache__"))
-    print(f"created {a.folder}/ with team.json and agent.py")
+    print(f"created {a.folder}/ with team.json, agent.py and fitness.py")
     name = os.path.basename(os.path.abspath(a.folder))
     print(f'"{name}" is your team\'s name: it appears in the view and in the tournament')
     print(f"(to rename the team, rename the folder)   next: swarm check {a.folder}")
@@ -170,6 +171,24 @@ def cmd_check(a):
     for color in sorted(written):
         line(None, f'agent.py has "{color}" written in its code: your hat changes from match '
                    f'to match, use percepts["hat"]')
+    fp = os.path.join(a.folder, "fitness.py")
+    print("\nfitness.py (for swarm optimize)")
+    if not os.path.exists(fp):
+        line(None, "no fitness.py: swarm optimize will copy the template one (or copy it from "
+                   "a new folder made with swarm new)")
+    else:
+        from .optimize import load_fitness
+        sample_run = {"in_u": 5, "in_rival_u": 0, "stopped_outside": 2, "first_s": 10.0, "time_to_5": 90.0,
+                      "signal_outside_s": 30.0, "robots": 10, "duration": 150.0}
+        sample_robots = [{"arrived_s": 10.0 * i if i < 6 else None, "in_u": i < 5, "in_rival_u": False,
+                          "stopped_outside": i in (5, 6), "signal_outside_s": 0.0} for i in range(10)]
+        try:
+            v = load_fitness(a.folder)(sample_run, sample_robots)
+            float(v)
+            line(True, f"fitness.py loads and returns a number ({float(v):.3f} for a sample run)")
+        except Exception as e:                                   # noqa: BLE001
+            line(False, f"fitness.py: {type(e).__name__}: {e}")
+            return 1
     print("\nshort run (alone, 10 s)")
     m = Match(team, None, robots=prm["experiment.robots"], arena=prm["experiment.arena"], duration=10.0, seed=1)
     t0 = time.time()
@@ -519,12 +538,20 @@ def build_parser():
             p.add_argument("--seeds", help="e.g. 1-10 or 1,3,5 (default: team.json)")
             p.add_argument("--jobs", type=int, default=1, help="runs at a time (one per core)")
             p.add_argument("--out", help="folder for the results (default: results/<team>)")
+    from .optimize import add_parser
+    add_parser(sub)
     return ap
+
+
+def cmd_optimize(a):
+    from .optimize import cmd_optimize as run
+    return run(a)
 
 
 def main(argv=None):
     a = build_parser().parse_args(argv)
-    return {"new": cmd_new, "check": cmd_check, "man": cmd_man, "run": cmd_run, "eval": cmd_eval}[a.cmd](a) or 0
+    return {"new": cmd_new, "check": cmd_check, "man": cmd_man, "run": cmd_run, "eval": cmd_eval,
+            "optimize": cmd_optimize}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":

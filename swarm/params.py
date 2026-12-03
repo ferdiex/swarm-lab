@@ -177,7 +177,7 @@ def load_team(path):
     problems = []
     params = defaults()
     for key, v in flat.items():
-        if key.startswith("evolve.") or key.startswith("_"):
+        if key.startswith("evolve.") or key.startswith("optimize.") or key.startswith("_"):
             params[key] = v
             continue
         if key in REMOVED:

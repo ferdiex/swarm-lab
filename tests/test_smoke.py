@@ -86,6 +86,36 @@ def test_match_runs_and_repeats():
     assert out[0] == out[2] and out[1] == out[3], "the same seed must give the same run"
 
 
+def test_fitness_template():
+    from swarm.optimize import load_fitness
+    f = load_fitness(TEMPLATE)
+    run = {"in_u": 6, "in_rival_u": 0, "stopped_outside": 1, "first_s": 5.0, "time_to_5": 75.0,
+           "signal_outside_s": 0.0, "robots": 10, "duration": 150.0}
+    assert abs(f(run, []) - 6.5) < 1e-9
+    assert f(dict(run, time_to_5=None), []) == 6
+
+
+def test_optimize_rewrites_team_json():
+    import random
+    from swarm import optimize as O
+    original = open(os.path.join(TEMPLATE, "team.json")).read()
+    prm, _ = P.load_team(os.path.join(TEMPLATE, "team.json"))
+    start = {k: prm[k] for k in O.NUMERIC + O.SWITCHES}
+    rnd = random.Random(0)
+    path = os.path.join(ROOT, "tests", "_tmp_team.json")
+    try:
+        for _ in range(50):
+            g = O.random_genome(start, rnd, O.NUMERIC, O.SWITCHES)
+            text = O.team_text(original, g)
+            assert text.count("//") == original.count("//"), "comments must be kept"
+            open(path, "w").write(text)
+            got, problems = P.load_team(path)
+            assert problems == [] and all(got[k] == g[k] for k in g)
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):
