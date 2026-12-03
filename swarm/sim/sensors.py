@@ -51,7 +51,8 @@ Simplification (documented): obstacles (walls, the other robot) are treated
 as reflectance 1.0 for the IR proximity sensors.
 """
 import numpy as np
-import pybullet as p
+
+from .._pb import p
 
 # --- IR proximity: poses (robot frame: x forward, y left, z up) -------------
 IR_POS = np.array([

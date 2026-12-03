@@ -113,7 +113,10 @@ def cmd_check(a):
     line(sys.version_info >= (3, 9), f"Python {sys.version.split()[0]} (3.9 or newer)")
     for mod in ("numpy", "pybullet", "matplotlib"):
         try:
-            __import__(mod)
+            if mod == "pybullet":
+                from . import _pb                                # quiet import
+            else:
+                __import__(mod)
             from importlib import metadata
             try:
                 ver = metadata.version(mod)
@@ -417,7 +420,7 @@ def print_summary(r):
             continue
         print(f"  {r[tag + '_team']:12s} in its U {r[tag + '_in_u']:2d}   stopped outside {r[tag + '_stopped_outside']:2d}"
               f"   in the rival's U {r[tag + '_in_rival_u']:2d}   first {r[tag + '_first_s']} s"
-              f"   time to 5: {r[tag + '_time_to_5']} s")
+              f"   time to 5: " + ("not reached" if r[tag + "_time_to_5"] is None else f"{r[tag + '_time_to_5']} s"))
 
 
 def cmd_eval(a):
@@ -427,7 +430,7 @@ def cmd_eval(a):
     os.makedirs(out, exist_ok=True)
     jobs = [(a.folder, s["rival"], s, sd, a.swap) for sd in seeds]
     print(f"{len(seeds)} seeds, {s['robots']} robots, arena {s['arena']} m, {s['duration']:.0f} s, "
-          f"rival {s['rival']}, {a.jobs} at a time -> {out}/")
+          f"rival {s['rival']}, {a.jobs} at a time -> {out}")
     t0 = time.time()
     results = []
     if a.jobs > 1:
@@ -456,7 +459,8 @@ def cmd_eval(a):
         print(f"  {team:12s} in its U {d['in_u_mean']:.2f} +- {d['in_u_sd']:.2f}   "
               f"stopped outside {d['stopped_outside_mean']:.2f} +- {d['stopped_outside_sd']:.2f}   "
               f"reached 5 in {d['reached_5']} of {len(runs)} runs")
-    print(f"\ntables: {out}/runs.csv, {out}/robots.csv, {out}/summary.json   figure: {out}/eval.png")
+    j = lambda name: os.path.join(out, name)                     # noqa: E731
+    print(f"\ntables: {j('runs.csv')}, {j('robots.csv')}, {j('summary.json')}   figure: {j('eval.png')}")
     return 0
 
 

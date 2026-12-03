@@ -96,7 +96,7 @@ def sparring_folder():
 
 class Match:
     def __init__(self, team_a, team_b=None, robots=10, arena=1.5, duration=150.0, seed=1, swap=False, target=5):
-        import pybullet as p
+        from ._pb import p
         from .sim import world as W
         from .sim.sensors import EpuckSensors, FloorMap
         self.p, self.W = p, W

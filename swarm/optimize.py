@@ -226,6 +226,10 @@ def cmd_optimize(a):
                      "or --out for another folder.")
         r = st["rng"]
         rnd.setstate((r[0], tuple(r[1]), r[2]))
+    cores = os.cpu_count() or 1
+    if a.jobs == 1 and cores > 1:
+        print(f"note: this computer has {cores} cores (logical) and you are using one. Add --jobs N, "
+              f"N = its physical cores (often {max(2, cores // 2)}), to go about N times faster.")
     print(f"swarm optimize {name}: {a.algo}, {a.hours} h, {a.jobs} at a time, "
           f"{len(num)} numbers and {len(sw)} switches to train" + (f" (fixed: {', '.join(sorted(fixed))})" if fixed else ""))
     print(f"  {s['robots']} robots, arena {s['arena']} m, {s['duration']} s, rival {s['rival']}; "
@@ -327,12 +331,19 @@ def search(a, st, runner, rnd, num, sw, val, state_path, hist_path):
 
 
 def report(a, st, runner, name, out, final, original, folder):
-    print(f"final check on {len(final)} unseen seeds ({a.final_seeds}) ...", flush=True)
-    res = runner.play([st["start"], st["best"]], final)
     lines = [f"swarm optimize {name}: {st['algo']}, {st['steps']} steps, {st['elapsed_s']/3600:.2f} h, "
              f"{st['runs']} runs",
-             f"validation (seeds of team.json): start {st['start_val']:.3f} -> best {st['best_val']:.3f}",
-             f"final check on {len(final)} unseen seeds ({a.final_seeds}):"]
+             f"validation (seeds of team.json): start {st['start_val']:.3f} -> best {st['best_val']:.3f}"]
+    if st["best"] == st["start"]:
+        lines += ["the search did not find a team better than the start point in validation (yet).",
+                  f"Train longer (2 h or more), or try another --algo. No final check needed: best = start."]
+        open(os.path.join(out, "report.txt"), "w").write("\n".join(lines) + "\n")
+        print("\n".join(lines))
+        plot(out, name, st)
+        return
+    print(f"final check on {len(final)} unseen seeds ({a.final_seeds}) ...", flush=True)
+    res = runner.play([st["start"], st["best"]], final)
+    lines.append(f"final check on {len(final)} unseen seeds ({a.final_seeds}):")
     for label, rows in (("start", res[0]), ("best", res[1])):
         iu = [r["a_in_u"] for r, _ in rows]
         lines.append(f"  {label:5s}: in its U {mean(iu):.2f} +- {sd(iu):.2f}, stopped outside "
@@ -344,7 +355,7 @@ def report(a, st, runner, name, out, final, original, folder):
     lines.append(f"  difference best - start, robots in their U on the same seeds: {mean(d):+.2f} +- {se:.2f} "
                  f"(standard error): {verdict}")
     changed = [f"  {k}: {st['start'][k]} -> {v}" for k, v in st["best"].items() if v != st["start"][k]]
-    lines += ["parameters that changed:"] + (changed or ["  none: no team beat the start point in validation"])
+    lines += ["parameters that changed:"] + changed
     best_path = os.path.join(out, "best_team.json")
     with open(best_path, "w") as f:
         f.write(team_text(original, st["best"]))
@@ -353,6 +364,10 @@ def report(a, st, runner, name, out, final, original, folder):
               f"measure again with swarm eval {name}"]
     open(os.path.join(out, "report.txt"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
+    plot(out, name, st)
+
+
+def plot(out, name, st):
     try:
         import matplotlib
         matplotlib.use("Agg")

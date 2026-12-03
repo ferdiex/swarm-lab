@@ -13,8 +13,9 @@ import json
 import os
 
 import numpy as np
-import pybullet as p
 import pybullet_data
+
+from .._pb import p
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
