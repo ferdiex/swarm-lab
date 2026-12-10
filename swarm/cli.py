@@ -7,6 +7,7 @@ swarm - command line of swarm-lab.
   swarm run my_team [--live]             one run (live 2D view with --live)
   swarm eval my_team [--seeds 1-10]      several seeds: CSV tables and a figure
   swarm optimize my_team [--algo hill]   train the parameters of team.json (fitness.py)
+  swarm match my_team rival [--jobs 4]   a match as in the tournament (every seed on both sides)
 
 Run, eval: --rival none|sparring|FOLDER, --robots, --arena, --duration and
 --seeds override the "experiment" section of team.json.
@@ -192,6 +193,18 @@ def cmd_check(a):
         except Exception as e:                                   # noqa: BLE001
             line(False, f"fitness.py: {type(e).__name__}: {e}")
             return 1
+    best = os.path.join("results", os.path.basename(os.path.abspath(a.folder)), "optimize", "best_team.json")
+    if os.path.exists(best):
+        try:
+            trained, _ = P.load_team(best)
+            same = trained == prm
+        except ValueError:
+            same = None
+        if same:
+            line(True, f"team.json has the trained parameters of {best}")
+        else:
+            line(None, f"{best} is different from team.json. The tournament reads team.json: "
+                       f"to compete with the trained team, copy best_team.json over team.json")
     print("\nshort run (alone, 10 s)")
     m = Match(team, None, robots=prm["experiment.robots"], arena=prm["experiment.arena"], duration=10.0, seed=1)
     t0 = time.time()
@@ -544,6 +557,8 @@ def build_parser():
             p.add_argument("--out", help="folder for the results (default: results/<team>)")
     from .optimize import add_parser
     add_parser(sub)
+    from .compete import add_parser as add_match
+    add_match(sub)
     return ap
 
 
@@ -552,10 +567,15 @@ def cmd_optimize(a):
     return run(a)
 
 
+def cmd_match(a):
+    from .compete import cmd_match as run
+    return run(a)
+
+
 def main(argv=None):
     a = build_parser().parse_args(argv)
     return {"new": cmd_new, "check": cmd_check, "man": cmd_man, "run": cmd_run, "eval": cmd_eval,
-            "optimize": cmd_optimize}[a.cmd](a) or 0
+            "optimize": cmd_optimize, "match": cmd_match}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":

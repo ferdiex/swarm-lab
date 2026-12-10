@@ -77,7 +77,7 @@ def test_match_runs_and_repeats():
         a, b = Team(TEMPLATE, "template"), Team(sparring_folder(), "sparring")
         m = Match(a, b, robots=4, arena=1.5, duration=10.0, seed=3)
         t0 = time.time()
-        out.append(m.run())
+        out.append({k: v for k, v in m.run().items() if not k.endswith("_agent_s")})   # timing varies
         print(f"  4 vs 4, 10 s: {time.time() - t0:.1f} s")
         assert m.failed == [None, None], m.failed
         poses = [tuple(round(v, 6) for v in m.pose(i)) for i in range(m.n)]
@@ -121,3 +121,35 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             f()
             print("ok", name)
+
+
+def test_robots_share_no_variables(tmp_path):
+    """Each robot has its own agent.py and params: a global counter only counts its own calls."""
+    import shutil
+    folder = tmp_path / "cheat"
+    shutil.copytree(TEMPLATE, folder)
+    with open(folder / "agent.py", "a") as f:
+        f.write("\nSHARED = {'n': 0}\n_act = act\n\n"
+                "def act(percepts, memory, params):\n"
+                "    SHARED['n'] += 1\n"
+                "    params['n'] = params.get('n', 0) + 1\n"
+                "    memory['shared'], memory['params'] = SHARED['n'], params['n']\n"
+                "    return _act(percepts, memory, params)\n")
+    m = Match(Team(str(folder)), None, robots=3, arena=1.5, duration=2.0, seed=1)
+    m.run()
+    steps = len(m.history)
+    assert all(mm["shared"] == steps and mm["params"] == steps for mm in m.memory)
+    m.close()
+
+
+def test_match_decision():
+    from swarm.compete import decide
+    rules = {"duration": 300, "target": 5}
+
+    def g(a_in, b_in, a_t=None, b_t=None):
+        return {"a_team": "A", "b_team": "B", "a_in_u": a_in, "b_in_u": b_in,
+                "a_time_to_5": a_t, "b_time_to_5": b_t, "a_error": "", "b_error": ""}
+    assert decide([g(6, 4), g(3, 4)], rules)["winner"] == "A"                    # 9 to 8
+    r = decide([g(5, 5, 100, 120), g(5, 5, None, 200)], rules)                     # 400 s vs 320 s
+    assert r["winner"] == "B" and r["decided_by"].startswith("tie-break")
+    assert decide([g(5, 5, 100, 100)], rules)["winner"] is None

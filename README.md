@@ -81,6 +81,7 @@ Updates during the course: `git pull` inside the `swarm-lab` folder.
 | `swarm run my_team --snapshot end.png` | one run without a window, picture of the end |
 | `swarm eval my_team --seeds 1-10 --jobs 4` | several seeds: `runs.csv`, `robots.csv`, `summary.json`, `eval.png` |
 | `swarm optimize my_team --hours 2 --jobs 4` | train the parameters of `team.json` (`--algo hill`, `sa`, `ga` or `random`) |
+| `swarm match my_team rival_team --jobs 4` | a match as in the tournament: 15 against 15, every seed on both sides (`games.csv`, `match.json`) |
 
 The team's name is the name of its folder (`my_team` in these examples):
 up to 10 letters, digits or `_`. It appears in the view and in the
@@ -190,11 +191,24 @@ parameters of `team.json`, starting from yours, scored by your `fitness.py`.
 
 ## Rules of the tournament (summary)
 
-15 against 15 in the 2 m arena, 300 s, mirrored starts, hidden seeds; every
-match twice, exchanging the U. Most robots in their U at the end wins; tie:
-first to 5 robots. Only `team.json`, `agent.py` and `fitness.py` may change;
-the agent only uses its percepts. If an agent raises an error, its robots
-stop and the match goes on.
+15 against 15 in the 2 m arena, 300 s, mirrored starts, hidden seeds. Every
+seed is played on both sides, exchanging the U (3 seeds: 6 games). The team
+with more robots in its U, added over the games, wins the match; tie: the
+team that reached 5 robots sooner, adding its times. Only `team.json`,
+`agent.py` and `fitness.py` may change, and the tournament reads `team.json`
+(after training, copy `best_team.json` over it). The agent only uses its
+percepts. If an agent raises an error, or is too slow (one call to `act()`
+over 1 s, or all its calls over 10 % of the simulated time), its robots stop
+and the match goes on.
+
+`swarm match my_team other_team --jobs 4` plays a match with these
+conditions (the example rules in `swarm/data/rules.json`, with seeds that are
+not the hidden ones; `sparring` is a valid rival). A game takes about 3
+minutes on one core.
+
+**Every robot has its own copy of `agent.py`.** Robots of a team do not
+share variables, not even through `params`: they only know what they see
+and hear, as real robots.
 
 ## Provenance
 

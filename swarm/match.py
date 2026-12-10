@@ -23,12 +23,22 @@ reports, for each robot with an LED on in view, its hat and which LED is on.
 called 10 times per simulated second. The agent only gets its percepts (see
 make_percepts); it never sees positions or the rival's state.
 
+Every robot gets its own copy of agent.py and of the parameters: robots of a
+team cannot share variables, only what they see and hear.
+
 If an agent raises an error, all robots of its team stop (wheels, LED and
-sound off) for the rest of the match and the error is recorded.
+sound off) for the rest of the match and the error is recorded. The same
+happens if the agent is too slow: one call to act() longer than CALL_LIMIT
+seconds, or its team's calls adding up to more than AGENT_BUDGET of the
+simulated time (the template uses about 0.2 %).
 """
+import copy
 import importlib.util
 import math
 import os
+import signal
+import threading
+import time
 import traceback
 
 import numpy as np
@@ -47,6 +57,8 @@ BLACK_MAX, GRAY_MAX = 320.0, 650.0      # ground readings: below BLACK_MAX black
 STOPPED_WINDOW, STOPPED_DIST = 10.0, 0.02
 LEDS = ("off", "green", "red")         # off, green body LED (beacon), red LED ring (relay)
 HATS = ("blue", "orange")              # hat of the team whose food is the left U, the right U
+CALL_LIMIT = 1.0                       # s: longest single call to act()
+AGENT_BUDGET = 0.10                    # all the calls of a team: at most 10 % of the simulated time
 
 _LOUD = np.loadtxt(os.path.join(HERE, "data", "sound_loudness_2292.csv"), delimiter=",", skiprows=1)
 
@@ -78,9 +90,13 @@ class Team:
         self.name = name or os.path.basename(self.folder.rstrip("/"))
         self.params, self.problems = P.load_team(os.path.join(self.folder, "team.json"))
         self.hat = None                    # set by the match: blue (left U) or orange (right U)
-        self.agent = load_module(os.path.join(self.folder, "agent.py"), f"agent_{self.name}_{id(self)}")
+        self.agent = self.new_agent()
         if not hasattr(self.agent, "act"):
             raise ValueError(f"{self.folder}/agent.py has no function act(percepts, memory, params)")
+
+    def new_agent(self):
+        """A fresh copy of agent.py (one per robot: no shared variables)."""
+        return load_module(os.path.join(self.folder, "agent.py"), f"agent_{self.name}_{id(self)}")
 
 
 def load_module(path, name):
@@ -142,6 +158,14 @@ class Match:
         self.memory = []
         for i in range(self.n):
             self.memory.append({"id": i, "rng": np.random.default_rng(self.rng.integers(1 << 31))})
+        # each robot its own agent.py and parameters (the first one reuses the team's copy)
+        self.agents, self.robot_params, seen = [], [], set()
+        for i in range(self.n):
+            team = self.teams[self.team_of[i]]
+            self.agents.append(team.agent if id(team) not in seen else team.new_agent())
+            seen.add(id(team))
+            self.robot_params.append(copy.deepcopy(team.params))
+        self.agent_time = [0.0, 0.0]                            # s spent in act() per team
         self.noise_rng = np.random.default_rng(seed + 2000)
         self.t = 0.0
         self.failed = [None, None]                              # error text per team
@@ -281,12 +305,22 @@ class Match:
             self.on_food[i] = percepts["on_food"]
             if percepts["on_food"] and self.arrived[i] is None:
                 self.arrived[i] = self.t
+            t0 = time.perf_counter()
             try:
-                act = self.teams[k].agent.act(percepts, self.memory[i], self.teams[k].params)
+                with _call_limit(CALL_LIMIT):
+                    act = self.agents[i].act(percepts, self.memory[i], self.robot_params[i])
                 actions.append(check_action(act))
+            except _TooSlow:
+                self.failed[k] = (f"TooSlow: one call to act() took more than {CALL_LIMIT:.0f} s "
+                                  f"(robot {i}, t = {self.t:.1f} s)")
+                actions.append(None)
             except Exception:
                 self.failed[k] = traceback.format_exc(limit=-3)
                 actions.append(None)
+            self.agent_time[k] += time.perf_counter() - t0
+            if self.failed[k] is None and self.agent_time[k] > AGENT_BUDGET * max(self.t, 10.0):
+                self.failed[k] = (f"TooSlow: act() used {self.agent_time[k]:.1f} s of computer time in "
+                                  f"{self.t:.0f} s of simulation (the limit is {100 * AGENT_BUDGET:.0f} %)")
         for i, act in enumerate(actions):
             h = self.handles[i]
             if act is None or self.failed[self.team_of[i]] is not None:
@@ -366,6 +400,7 @@ class Match:
                 f"{tag}_time_to_{self.target}": self.time_to(k, self.target),
                 f"{tag}_signal_outside_s": round(sum(row["signal_outside_s"] for row in r), 1),
                 f"{tag}_error": (self.failed[k] or "").strip().splitlines()[-1] if self.failed[k] else "",
+                f"{tag}_agent_s": round(self.agent_time[k], 2),
             })
         return out
 
@@ -374,6 +409,33 @@ class Match:
             self.p.disconnect(self.client)
         except Exception:
             pass
+
+
+class _TooSlow(Exception):
+    pass
+
+
+class _call_limit:
+    """Stop a call that takes more than `seconds` (Unix, main thread only;
+    elsewhere only the total budget applies)."""
+
+    def __init__(self, seconds):
+        self.seconds = seconds
+        self.on = hasattr(signal, "setitimer") and threading.current_thread() is threading.main_thread()
+
+    def _raise(self, *_):
+        raise _TooSlow()
+
+    def __enter__(self):
+        if self.on:
+            self.old = signal.signal(signal.SIGALRM, self._raise)
+            signal.setitimer(signal.ITIMER_REAL, self.seconds)
+
+    def __exit__(self, *exc):
+        if self.on:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, self.old)
+        return False
 
 
 def check_action(act):

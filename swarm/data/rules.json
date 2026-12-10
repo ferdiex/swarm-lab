@@ -1,0 +1,17 @@
+{
+  "_about": "Rules of a match and of the tournament. Keys starting with _ are comments.",
+  "_seeds": "The tournament uses hidden seeds: the facilitator keeps his own copy of this file with other seeds.",
+
+  "robots": 15,
+  "arena": 2.0,
+  "duration": 300,
+  "target": 5,
+
+  "seeds": "1-3",
+  "_seeds_note": "every seed is played on both sides: 3 seeds = 6 games per match",
+
+  "points": {"win": 3, "draw": 1, "loss": 0},
+  "finalists": 3,
+  "final_seeds": "4-6",
+  "bonus": [5, 3, 1]
+}
