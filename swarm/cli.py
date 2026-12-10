@@ -8,6 +8,7 @@ swarm - command line of swarm-lab.
   swarm eval my_team [--seeds 1-10]      several seeds: CSV tables and a figure
   swarm optimize my_team [--algo hill]   train the parameters of team.json (fitness.py)
   swarm match my_team rival [--jobs 4]   a match as in the tournament (every seed on both sides)
+  swarm tournament teams/ --rules R      the tournament (the facilitator runs it)
 
 Run, eval: --rival none|sparring|FOLDER, --robots, --arena, --duration and
 --seeds override the "experiment" section of team.json.
@@ -557,8 +558,9 @@ def build_parser():
             p.add_argument("--out", help="folder for the results (default: results/<team>)")
     from .optimize import add_parser
     add_parser(sub)
-    from .compete import add_parser as add_match
+    from .compete import add_parser as add_match, add_tournament_parser
     add_match(sub)
+    add_tournament_parser(sub)
     return ap
 
 
@@ -572,10 +574,15 @@ def cmd_match(a):
     return run(a)
 
 
+def cmd_tournament(a):
+    from .compete import cmd_tournament as run
+    return run(a)
+
+
 def main(argv=None):
     a = build_parser().parse_args(argv)
     return {"new": cmd_new, "check": cmd_check, "man": cmd_man, "run": cmd_run, "eval": cmd_eval,
-            "optimize": cmd_optimize, "match": cmd_match}[a.cmd](a) or 0
+            "optimize": cmd_optimize, "match": cmd_match, "tournament": cmd_tournament}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":

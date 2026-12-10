@@ -153,3 +153,21 @@ def test_match_decision():
     r = decide([g(5, 5, 100, 120), g(5, 5, None, 200)], rules)                     # 400 s vs 320 s
     assert r["winner"] == "B" and r["decided_by"].startswith("tie-break")
     assert decide([g(5, 5, 100, 100)], rules)["winner"] is None
+
+
+def test_tournament_table_and_review(tmp_path):
+    from swarm.compete import table, ties, review_agent
+    rules = {"points": {"win": 3, "draw": 1, "loss": 0}}
+
+    def m(a, b, ia, ib, winner):
+        return {"result": {"a": {"team": a, "in_u": ia, "time_to_target": 100.0},
+                           "b": {"team": b, "in_u": ib, "time_to_target": 100.0}, "winner": winner}}
+    rows = table(["X", "Y", "Z"], [m("X", "Y", 9, 5, "X"), m("X", "Z", 6, 6, None), m("Y", "Z", 7, 3, "Y")], rules)
+    assert [r["team"] for r in rows] == ["X", "Y", "Z"] and [r["points"] for r in rows] == [4, 3, 1]
+    assert ties(rows) == []
+    agent = tmp_path / "agent.py"
+    agent.write_text("import math\nimport numpy as np\nfrom swarm.helpers import forward\nimport pybullet\n"
+                     "import gc\nx = open('f')\n")
+    notes = review_agent(str(agent))
+    assert notes == ["line 4: imports pybullet", "line 5: imports gc", "line 6: uses open()"]
+    assert review_agent(TEMPLATE + "/agent.py") == []

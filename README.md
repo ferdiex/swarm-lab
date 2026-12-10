@@ -201,6 +201,11 @@ percepts. If an agent raises an error, or is too slow (one call to `act()`
 over 1 s, or all its calls over 10 % of the simulated time), its robots stop
 and the match goes on.
 
+The facilitator runs `swarm tournament`: a league where every team plays
+every other team (3 points for a win, 1 for a draw), then a final where the
+first 3 teams of the league play each other with new seeds. The final table
+gives the podium (+5, +3 and +1).
+
 `swarm match my_team other_team --jobs 4` plays a match with these
 conditions (the example rules in `swarm/data/rules.json`, with seeds that are
 not the hidden ones; `sparring` is a valid rival). A game takes about 3
