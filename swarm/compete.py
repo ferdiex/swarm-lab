@@ -57,6 +57,8 @@ def play_game(args):
     res["a_hat"], res["b_hat"] = a.hat, b.hat
     res["a_error_full"] = m.failed[0] or ""
     res["b_error_full"] = m.failed[1] or ""
+    from .highlights import find_events
+    res["events"] = find_events(m.history, [a.name, b.name], rules["target"], rules["duration"])
     m.close()
     return res
 
@@ -168,7 +170,7 @@ def cmd_match(a):
     res = decide(results, rules)
     print_result(res, rules["target"])
     write_csv(os.path.join(out, "games.csv"),
-              [{k: v for k, v in r.items() if not k.endswith("_error_full")} for r in results])
+              [{k: v for k, v in r.items() if not k.endswith("_error_full") and k != "events"} for r in results])
     with open(os.path.join(out, "match.json"), "w") as f:
         json.dump({"rules": rules, "seeds": seeds, "result": res, "games": results}, f, indent=2)
     print(f"\ntables: {os.path.join(out, 'games.csv')}, {os.path.join(out, 'match.json')}  "
@@ -440,7 +442,8 @@ def cmd_tournament(a):
         write_csv(os.path.join(out, "final_table.csv"), final_rows)
     games = [g for g in done.values()]
     games.sort(key=lambda g: (g["stage"] != "league", g["a_team"], g["b_team"], g["seed"], g["swap"]))
-    write_csv(os.path.join(out, "games.csv"), [{k: v for k, v in g.items() if not k.endswith("_error_full")}
+    write_csv(os.path.join(out, "games.csv"), [{k: v for k, v in g.items()
+                                               if not k.endswith("_error_full") and k != "events"}
                                                for g in games])
     print(f"\nresults in {out}: tournament.json, league_table.csv"
           + (", final_table.csv" if final_rows else "") + ", games.csv, review.json")

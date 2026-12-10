@@ -171,3 +171,17 @@ def test_tournament_table_and_review(tmp_path):
     notes = review_agent(str(agent))
     assert notes == ["line 4: imports pybullet", "line 5: imports gc", "line 6: uses open()"]
     assert review_agent(TEMPLATE + "/agent.py") == []
+
+
+def test_highlight_moments():
+    from swarm.highlights import find_events, windows
+    hist = [(t / 10, 0, 0) for t in range(0, 100)]
+    hist += [(10 + t / 10, 1, 0) for t in range(0, 100)]          # A first in at 10 s, leads
+    hist += [(20 + t / 10, 1, 3) for t in range(0, 100)]          # B takes the lead at 20 s
+    hist += [(30 + t / 10, 5, 3) for t in range(0, 100)]          # A reaches 5 and leads again at 30 s
+    ev = find_events(hist, ["A", "B"], 5, 40.0)
+    kinds = [(e["t"], e["kind"]) for e in ev]
+    assert kinds == [(10.0, "first"), (20.0, "first"), (20.0, "lead"), (30.0, "target"), (30.0, "lead"),
+                     (40.0, "end")]
+    assert [(w[0], w[1]) for w in windows(ev, 40.0)] == [(4.0, 40.0)]       # 6 s before, 3 after: they touch
+    assert [(w[0], w[1]) for w in windows(ev[:1] + ev[-1:], 40.0)] == [(4.0, 13.0), (34.0, 40.0)]

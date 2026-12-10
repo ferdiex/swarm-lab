@@ -81,6 +81,7 @@ Updates during the course: `git pull` inside the `swarm-lab` folder.
 | `swarm run my_team --snapshot end.png` | one run without a window, picture of the end |
 | `swarm eval my_team --seeds 1-10 --jobs 4` | several seeds: `runs.csv`, `robots.csv`, `summary.json`, `eval.png` |
 | `swarm optimize my_team --hours 2 --jobs 4` | train the parameters of `team.json` (`--algo hill`, `sa`, `ga` or `random`) |
+| `swarm highlights my_team rival_team --seed 1` | a short video (.mp4, needs ffmpeg) of the key moments of a game: arrivals, changes of leader, 5 robots, the end |
 | `swarm match my_team rival_team --jobs 4` | a match as in the tournament: 15 against 15, every seed on both sides (`games.csv`, `match.json`) |
 
 The team's name is the name of its folder (`my_team` in these examples):
