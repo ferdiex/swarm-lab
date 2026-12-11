@@ -89,7 +89,7 @@ class Scene:
         self.cid = p.connect(p.DIRECT)
         box = self.box
         h = rec["half"]
-        box((0, 0, -0.005), (h + 0.3, h + 0.3, 0.005), (0.93, 0.93, 0.92, 1))           # floor
+        box((0, 0, -0.005), (h + 0.3, h + 0.3, 0.005), (0.68, 0.68, 0.66, 1))           # floor (gray: white wheels on a white floor looked sunk)
         for x, y, z, sx, sy in ((h + 0.01, 0, 0.05, 0.01, h + 0.02), (-h - 0.01, 0, 0.05, 0.01, h + 0.02),
                                 (0, h + 0.01, 0.05, h, 0.01), (0, -h - 0.01, 0.05, h, 0.01)):
             box((x, y, z), (sx, sy, 0.05), (0.69, 0.16, 0.22, 1))                         # arena walls
@@ -141,8 +141,8 @@ class Scene:
     def shot(self, eye, target):
         p = self.p
         view = p.computeViewMatrix(eye, target, [0, 0, 1])
-        proj = p.computeProjectionMatrixFOV(42, W / H, 0.01, 6.0)
-        img = p.getCameraImage(W, H, view, proj, renderer=p.ER_TINY_RENDERER, lightDirection=[-0.4, 0.5, 1.0],
+        proj = p.computeProjectionMatrixFOV(42, W / H, 0.05, 4.0)
+        img = p.getCameraImage(W, H, view, proj, renderer=p.ER_TINY_RENDERER, lightDirection=[-0.15, 0.2, 1.0],
                                shadow=1, lightAmbientCoeff=0.6, lightDiffuseCoeff=0.55, lightSpecularCoeff=0.1)
         rgb = np.reshape(np.asarray(img[2], dtype=np.uint8), (H, W, 4))[:, :, :3]
         return np.ascontiguousarray(rgb[:, :, ::-1]), np.array(view).reshape(4, 4).T, np.array(proj).reshape(4, 4).T
