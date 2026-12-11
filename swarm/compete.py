@@ -254,6 +254,8 @@ def review_folder(folder):
 
 
 def find_teams(root):
+    if not os.path.isdir(root):
+        sys.exit(f"no folder '{root}' here ({os.getcwd()}): give the folder that holds the team folders")
     return sorted(os.path.join(root, d) for d in os.listdir(root)
                   if os.path.isdir(os.path.join(root, d)) and not d.startswith((".", "_"))
                   and d not in ("results", "__pycache__"))

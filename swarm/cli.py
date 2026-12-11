@@ -10,6 +10,7 @@ swarm - command line of swarm-lab.
   swarm match my_team rival [--jobs 4]   a match as in the tournament (every seed on both sides)
   swarm tournament teams/ --rules R      the tournament (the facilitator runs it)
   swarm highlights my_team rival --seed 1   a video of the key moments of a game (ffmpeg)
+  swarm show team_a team_b --seed 4      a game live and smooth, for the final (pygame)
 
 Run, eval: --rival none|sparring|FOLDER, --robots, --arena, --duration and
 --seeds override the "experiment" section of team.json.
@@ -564,6 +565,8 @@ def build_parser():
     add_tournament_parser(sub)
     from .highlights import add_parser as add_highlights
     add_highlights(sub)
+    from .show import add_parser as add_show
+    add_show(sub)
     return ap
 
 
@@ -587,11 +590,16 @@ def cmd_highlights(a):
     return run(a)
 
 
+def cmd_show(a):
+    from .show import cmd_show as run
+    return run(a)
+
+
 def main(argv=None):
     a = build_parser().parse_args(argv)
     return {"new": cmd_new, "check": cmd_check, "man": cmd_man, "run": cmd_run, "eval": cmd_eval,
             "optimize": cmd_optimize, "match": cmd_match, "tournament": cmd_tournament,
-            "highlights": cmd_highlights}[a.cmd](a) or 0
+            "highlights": cmd_highlights, "show": cmd_show}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":
