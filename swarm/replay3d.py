@@ -30,7 +30,8 @@ SLOW = 0.5                  # game seconds per video second
 BEFORE, AFTER = 5.0, 2.0    # s of game before and after the goal
 TRAIL = 4.0                 # s of path drawn behind the robot
 STAY = 2.0                  # s a robot must stay in its U for its entry to be a goal
-LIFT = 0.0025               # m: the detailed model's wheels reach 2 mm below its base; rest them on the floor
+SHADOW = 1
+LIFT = 0.0005               # m above the floor, as the robots rest in the game
 HAT_RGBA = {"blue": (0.12, 0.47, 0.71, 1), "orange": (1.0, 0.5, 0.05, 1)}
 HAT_BGR = {"blue": (180, 119, 31), "orange": (14, 127, 255)}
 
@@ -89,7 +90,7 @@ class Scene:
         self.cid = p.connect(p.DIRECT)
         box = self.box
         h = rec["half"]
-        box((0, 0, -0.005), (h + 0.3, h + 0.3, 0.005), (0.68, 0.68, 0.66, 1))           # floor (gray: white wheels on a white floor looked sunk)
+        box((0, 0, -0.005), (h + 0.3, h + 0.3, 0.005), (0.68, 0.68, 0.66, 1))           # floor
         for x, y, z, sx, sy in ((h + 0.01, 0, 0.05, 0.01, h + 0.02), (-h - 0.01, 0, 0.05, 0.01, h + 0.02),
                                 (0, h + 0.01, 0.05, h, 0.01), (0, -h - 0.01, 0.05, h, 0.01)):
             box((x, y, z), (sx, sy, 0.05), (0.69, 0.16, 0.22, 1))                         # arena walls
@@ -102,6 +103,9 @@ class Scene:
         self.robots, self.hats, self.rings, self.leds = [], [], [], []
         for i in range(rec["n"]):
             body = p.loadURDF(urdf, [0, 0, 0], useFixedBase=True)
+            # PyBullet places a body by its center of mass, not by the frame of the model:
+            # without this the robots sat 1.5 cm into the floor
+            self.com_z = p.getDynamicsInfo(body, -1)[3][2]
             links = Wd._link_index_by_name(body)
             Wd._apply_epuck_colors(body, links)
             self.robots.append(body)
@@ -129,7 +133,7 @@ class Scene:
         BODY_LED_ON_COLOR, COLORS = self.led_colors
         for i, (x, y, yaw) in enumerate(poses):
             q = p.getQuaternionFromEuler([0, 0, yaw])
-            p.resetBasePositionAndOrientation(self.robots[i], [x, y, LIFT], q)
+            p.resetBasePositionAndOrientation(self.robots[i], [x, y, LIFT + self.com_z], q)
             p.resetBasePositionAndOrientation(self.hats[i], [x, y, 0.054 + LIFT], q)
             ring_z = 0.048 + LIFT if leds[i] == "red" else -1
             p.resetBasePositionAndOrientation(self.rings[i], [x, y, ring_z], q)
@@ -143,7 +147,7 @@ class Scene:
         view = p.computeViewMatrix(eye, target, [0, 0, 1])
         proj = p.computeProjectionMatrixFOV(42, W / H, 0.05, 4.0)
         img = p.getCameraImage(W, H, view, proj, renderer=p.ER_TINY_RENDERER, lightDirection=[-0.15, 0.2, 1.0],
-                               shadow=1, lightAmbientCoeff=0.6, lightDiffuseCoeff=0.55, lightSpecularCoeff=0.1)
+                               shadow=SHADOW, lightAmbientCoeff=0.6, lightDiffuseCoeff=0.55, lightSpecularCoeff=0.1)
         rgb = np.reshape(np.asarray(img[2], dtype=np.uint8), (H, W, 4))[:, :, :3]
         return np.ascontiguousarray(rgb[:, :, ::-1]), np.array(view).reshape(4, 4).T, np.array(proj).reshape(4, 4).T
 
