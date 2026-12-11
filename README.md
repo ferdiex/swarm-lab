@@ -19,6 +19,13 @@ team template, the jam to fix and the COMPLETE sections of `agent.py`.
 and your own `fitness.py`, see [Training](#training-swarm-optimize)) and the
 improvement route. Already have a team? `git pull`, then `swarm check my_team`.
 
+**Tournament tools (published):** `swarm match` to play a match as in the
+tournament against any other team folder, and `swarm highlights` for a short
+video of a game. `swarm tournament`, `swarm show` and `swarm replay3d` are
+the facilitator's tools for the tournament and the final. Before delivering:
+if you trained, copy `best_team.json` over `team.json` (the tournament reads
+`team.json`; `swarm check` warns you).
+
 ## Install
 
 No installation possible? Use the Google Colab notebook (no live view; your
@@ -82,7 +89,8 @@ Updates during the course: `git pull` inside the `swarm-lab` folder.
 | `swarm eval my_team --seeds 1-10 --jobs 4` | several seeds: `runs.csv`, `robots.csv`, `summary.json`, `eval.png` |
 | `swarm optimize my_team --hours 2 --jobs 4` | train the parameters of `team.json` (`--algo hill`, `sa`, `ga` or `random`) |
 | `swarm highlights my_team rival_team --seed 1` | a short video (.mp4, needs ffmpeg) of the key moments of a game: arrivals, changes of leader, 5 robots, the end |
-| `swarm show team_a team_b --seed 4` | a game live and smooth, for the final in class (needs `pip install pygame-ce`) |
+| `swarm show team_a team_b --seed 4` | (facilitator) a game live and smooth, for the final in class (needs `pip install pygame-ce`) |
+| `swarm replay3d team_a team_b --seed 4` | (facilitator) 3D slow-motion replays of the goals of a game (slow; needs ffmpeg and `pip install opencv-python`) |
 | `swarm match my_team rival_team --jobs 4` | a match as in the tournament: 15 against 15, every seed on both sides (`games.csv`, `match.json`) |
 
 The team's name is the name of its folder (`my_team` in these examples):
