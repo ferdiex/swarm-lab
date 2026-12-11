@@ -10,7 +10,7 @@ real time (x1). The simulation of 30 robots runs about at real time, so x2
 only works if the computer keeps up; when it does not, the drawing waits.
 
 Keys: space pause / resume, + and - speed, f full screen, q quit.
-Needs pygame (pip install pygame), only on the computer that shows the final.
+Needs pygame (pip install pygame-ce, or pygame), only on the computer that shows the final.
 """
 import math
 import os
@@ -23,7 +23,8 @@ WALL, ARENA = (138, 138, 138), (176, 42, 55)
 U_COLOR = {True: (34, 34, 34), False: (143, 143, 143)}     # black U, gray U
 BG, TEXT = (255, 255, 255), (20, 20, 20)
 W, H = 1280, 720
-BUFFER = 60                                                  # states the simulation may run ahead
+BUFFER = 4000                                                # states the simulation may run ahead (a whole game)
+PREROLL = 15.0                                               # s of game simulated before the show starts
 
 
 # --- the simulation process --------------------------------------------------------------
@@ -87,7 +88,7 @@ class Board:
             pygame.draw.rect(surf, U_COLOR[black], self.rect(min(x0, x1), y0, abs(x1 - x0), y1 - y0))
         for k, t in enumerate(s["teams"]):
             x0, x1, y0, y1 = s["boxes"][s["own_u"][k]]
-            lab = self.f["b"].render(t["name"], True, HAT[t["hat"]])
+            lab = self.f["b"].render(t["name"], True, HAT[t["hat"]], BG)
             cx, cy = self.px((x0 + x1) / 2, y1 + 0.05)
             surf.blit(lab, lab.get_rect(center=(cx, cy)))
         return surf
@@ -134,25 +135,25 @@ class Board:
         x0 = self.ox + self.size + 30
         head = f"FINAL   {s['duration']:.0f} s   seed {s['seed']}" if final else \
             f"time {st['t']:5.0f} / {s['duration']:.0f} s   seed {s['seed']}"
-        scr.blit(f["h"].render(head, True, ARENA if final else TEXT), (x0, 20))
+        scr.blit(f["h"].render(head, True, ARENA if final else TEXT, BG), (x0, 20))
         for k, t in enumerate(s["teams"]):
             y = 80 + 110 * k
             pygame.draw.rect(scr, HAT[t["hat"]], (x0, y, 14, 70))
             side = "home" if t["hat"] == "blue" else "away"
-            scr.blit(f["b"].render(f"{t['name']}  ({t['hat']} hat, {side})", True, TEXT), (x0 + 26, y))
-            scr.blit(f["big"].render(f"{st['in_u'][k]}", True, HAT[t["hat"]]), (x0 + 26, y + 26))
+            scr.blit(f["b"].render(f"{t['name']}  ({t['hat']} hat, {side})", True, TEXT, BG), (x0 + 26, y))
+            scr.blit(f["big"].render(f"{st['in_u'][k]}", True, HAT[t["hat"]], BG), (x0 + 26, y + 26))
             scr.blit(f["n"].render(f"/{s['per_team']} in its U    {st['stopped'][k]} stopped outside",
-                                   True, TEXT), (x0 + 80, y + 42))
+                                   True, TEXT, BG), (x0 + 80, y + 42))
             if st["failed"][k]:
-                scr.blit(f["n"].render("ERROR: its robots stopped", True, ARENA), (x0 + 26, y + 72))
+                scr.blit(f["n"].render("ERROR: its robots stopped", True, ARENA, BG), (x0 + 26, y + 72))
         if final:
-            scr.blit(f["b"].render("Only the robots inside their U count.", True, ARENA), (x0, 296))
-            scr.blit(f["b"].render("Gray robots do not count.", True, ARENA), (x0, 320))
+            scr.blit(f["b"].render("Only the robots inside their U count.", True, ARENA, BG), (x0, 296))
+            scr.blit(f["b"].render("Gray robots do not count.", True, ARENA, BG), (x0, 320))
         # the race curve
         gx, gy, gw, gh = x0 + 30, 380, W - x0 - 60, 250
         pygame.draw.line(scr, TEXT, (gx, gy + gh), (gx + gw, gy + gh), 1)
         pygame.draw.line(scr, TEXT, (gx, gy), (gx, gy + gh), 1)
-        scr.blit(f["n"].render("robots in their U", True, TEXT), (gx + gw // 2 - 60, gy - 26))
+        scr.blit(f["n"].render("robots in their U", True, TEXT, BG), (gx + gw // 2 - 60, gy - 26))
         top = s["per_team"] + 0.5
         for k, t in enumerate(s["teams"]):
             pts = [(gx + gw * h[0] / s["duration"], gy + gh - gh * h[1 + k] / top) for h in self.history]
@@ -160,12 +161,12 @@ class Board:
                 pygame.draw.lines(scr, HAT[t["hat"]], False, pts, 3)
         for v in range(0, s["per_team"] + 1, 5):
             yy = gy + gh - gh * v / top
-            scr.blit(f["s"].render(str(v), True, TEXT), (gx - 22, yy - 8))
-        scr.blit(f["s"].render("time [s]", True, TEXT), (gx + gw - 60, gy + gh + 8))
+            scr.blit(f["s"].render(str(v), True, TEXT, BG), (gx - 22, yy - 8))
+        scr.blit(f["s"].render("time [s]", True, TEXT, BG), (gx + gw - 60, gy + gh + 8))
         keys = f"space: pause   + / -: speed (x{speed:g})   f: full screen   q: quit" + ("   PAUSED" if paused else "")
-        scr.blit(f["s"].render(keys, True, (80, 80, 80)), (x0, H - 30))
+        scr.blit(f["s"].render(keys, True, (80, 80, 80), BG), (x0, H - 30))
         legend = "green glow: beacon   red ring: relay   gray waves: sound"
-        scr.blit(f["s"].render(legend, True, (80, 80, 80)), (x0, H - 54))
+        scr.blit(f["s"].render(legend, True, (80, 80, 80), BG), (x0, H - 54))
 
 
 def show(fa, fb, rules, seed, swap, screenshot=None):
@@ -174,7 +175,7 @@ def show(fa, fb, rules, seed, swap, screenshot=None):
     try:
         import pygame
     except ImportError:
-        sys.exit("swarm show needs pygame: pip install pygame")
+        sys.exit("swarm show needs pygame: pip install pygame-ce (or pip install pygame)")
     ctx = mp.get_context("spawn")
     q = ctx.Queue(BUFFER)
     proc = ctx.Process(target=simulate, args=(fa, fb, rules, seed, swap, q), daemon=True)
@@ -187,15 +188,30 @@ def show(fa, fb, rules, seed, swap, screenshot=None):
              "big": pygame.font.SysFont("arial", 48, bold=True), "n": pygame.font.SysFont("arial", 18),
              "s": pygame.font.SysFont("arial", 15)}
     screen.fill(BG)
-    screen.blit(fonts["h"].render("preparing the arena ...", True, TEXT), (40, 40))
+    screen.blit(fonts["h"].render("preparing the arena ...", True, TEXT, BG), (40, 40))
     pygame.display.flip()
     scene = q.get()
     board = Board(scene, screen, fonts)
     first = q.get()
     states = [dict(first, t=0.0), first] if first["kind"] == "step" else []
     dt = first["t"]                                            # simulation step
+    done, summary = False, None
+    # a head start: the simulation slows down when many robots touch walls or each other;
+    # with some seconds ready the show does not have to wait for it
+    while not done and states[-1]["t"] < PREROLL:
+        msg = q.get()
+        if msg["kind"] == "end":
+            done, summary = True, msg["summary"]
+        else:
+            states.append(msg)
+        if len(states) % 10 == 0:
+            screen.fill(BG)
+            screen.blit(fonts["h"].render(f"preparing the arena ... {states[-1]['t']:.0f} / {PREROLL:.0f} s",
+                                          True, TEXT, BG), (40, 40))
+            pygame.display.flip()
+            pygame.event.pump()
     clock = pygame.time.Clock()
-    show_t, speed, paused, done, summary = 0.0, 1.0, False, False, None
+    show_t, speed, paused = 0.0, 1.0, False
     full = False
     frames = 0
     while True:
