@@ -19,7 +19,7 @@ import time
 
 HAT = {"blue": (31, 119, 180), "orange": (255, 127, 14)}
 GREEN, RED, GRAY, DARK = (34, 196, 15), (224, 32, 27), (217, 217, 217), (51, 51, 51)
-WALL, ARENA = (138, 138, 138), (176, 42, 55)
+WALL, ARENA = (85, 85, 85), (176, 42, 55)
 U_COLOR = {True: (34, 34, 34), False: (143, 143, 143)}     # black U, gray U
 BG, TEXT = (255, 255, 255), (20, 20, 20)
 W, H = 1280, 720
@@ -82,15 +82,10 @@ class Board:
         surf.fill(BG)
         s, h = self.s, self.s["half"]
         pygame.draw.rect(surf, ARENA, self.rect(-h, -h, 2 * h, 2 * h), 4)
-        for x, y, w, hh in s["walls"]:
-            pygame.draw.rect(surf, WALL, self.rect(x, y, w, hh))
-        for (x0, x1, y0, y1), black in zip(s["food"], s["black"]):
+        for (x0, x1, y0, y1), black in zip(s["food"], s["black"]):        # the floor of each U
             pygame.draw.rect(surf, U_COLOR[black], self.rect(min(x0, x1), y0, abs(x1 - x0), y1 - y0))
-        for k, t in enumerate(s["teams"]):
-            x0, x1, y0, y1 = s["boxes"][s["own_u"][k]]
-            lab = self.f["b"].render(t["name"], True, HAT[t["hat"]], BG)
-            cx, cy = self.px((x0 + x1) / 2, y1 + 0.05)
-            surf.blit(lab, lab.get_rect(center=(cx, cy)))
+        for x, y, w, hh in s["walls"]:                                     # its walls, on top and darker
+            pygame.draw.rect(surf, WALL, self.rect(x, y, w, hh))
         return surf
 
     def frame(self, a, b, alpha, speed, paused, final):
