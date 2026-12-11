@@ -185,3 +185,16 @@ def test_highlight_moments():
                      (40.0, "end")]
     assert [(w[0], w[1]) for w in windows(ev, 40.0)] == [(4.0, 40.0)]       # 6 s before, 3 after: they touch
     assert [(w[0], w[1]) for w in windows(ev[:1] + ev[-1:], 40.0)] == [(4.0, 13.0), (34.0, 40.0)]
+
+
+def test_pack(tmp_path):
+    import shutil
+    import zipfile
+    from swarm.cli import main
+    folder = tmp_path / "neurodivergentes"                     # 16 characters: a valid name
+    shutil.copytree(TEMPLATE, folder, ignore=shutil.ignore_patterns("__pycache__"))
+    (folder / "notes.txt").write_text("not delivered")
+    out = tmp_path / "out.zip"
+    assert main(["pack", str(folder), "--out", str(out)]) == 0
+    names = sorted(zipfile.ZipFile(out).namelist())
+    assert names == ["neurodivergentes/agent.py", "neurodivergentes/fitness.py", "neurodivergentes/team.json"]

@@ -116,15 +116,15 @@ def game_line(r, target):
     def side(tag):
         t = r[f"{tag}_time_to_{target}"]
         when = f"{target} at {t:3.0f} s" if t is not None else f"{target} not reached"
-        return f"{r[tag + '_team'] + ' (' + r[tag + '_hat'] + ')':21s} {r[tag + '_in_u']:2d} in its U, {when:14s}"
+        return f"{r[tag + '_team'] + ' (' + r[tag + '_hat'] + ')':26s} {r[tag + '_in_u']:2d} in its U, {when:14s}"
     return f"  seed {r['seed']:>5}  {side('a')} | {side('b')}"
 
 
 def print_result(res, target):
     a, b = res["a"], res["b"]
-    print(f"\n  {'team':12s} {'in its U':>9s} {'games won':>10s} {'time to ' + str(target):>12s}")
+    print(f"\n  {'team':17s} {'in its U':>9s} {'games won':>10s} {'time to ' + str(target):>12s}")
     for t in (a, b):
-        print(f"  {t['team']:12s} {t['in_u']:9d} {t['games_won']:10d} {t['time_to_target']:11.0f}s")
+        print(f"  {t['team']:17s} {t['in_u']:9d} {t['games_won']:10d} {t['time_to_target']:11.0f}s")
     if res["winner"]:
         print(f"\n  winner: {res['winner']} ({res['decided_by']})")
     else:
@@ -231,7 +231,7 @@ def review_folder(folder):
     notes, ok = [], True
     name = team_name(folder)
     if not team_name_ok(folder):
-        notes.append(f"FAIL: '{name}' is not a valid team name (up to 10 letters, digits or _)")
+        notes.append(f"FAIL: '{name}' is not a valid team name (up to 16 letters, digits or _)")
         ok = False
     for f in REQUIRED:
         if not os.path.isfile(os.path.join(folder, f)):
@@ -297,10 +297,10 @@ def ties(rows):
 
 def print_table(rows, title, target):
     print(f"\n{title}")
-    print(f"  {'':3s}{'team':12s}{'played':>7s}{'won':>5s}{'drawn':>6s}{'lost':>5s}{'points':>7s}"
+    print(f"  {'':3s}{'team':17s}{'played':>7s}{'won':>5s}{'drawn':>6s}{'lost':>5s}{'points':>7s}"
           f"{'in its U':>10s}{'against':>9s}{'time to ' + str(target):>12s}")
     for i, t in enumerate(rows, 1):
-        print(f"  {i:<3d}{t['team']:12s}{t['played']:7d}{t['won']:5d}{t['drawn']:6d}{t['lost']:5d}"
+        print(f"  {i:<3d}{t['team']:17s}{t['played']:7d}{t['won']:5d}{t['drawn']:6d}{t['lost']:5d}"
               f"{t['points']:7d}{t['in_u']:10d}{t['in_u_against']:9d}{t['time_to_target']:11.0f}s")
     for g in ties(rows):
         print(f"  tie between {', '.join(g)}: same points, robots and time; their order is decided by lot")
@@ -434,7 +434,7 @@ def cmd_tournament(a):
         print("\npodium")
         for i, r in enumerate(final_rows):
             r["bonus"] = bonus[i] if i < len(bonus) else 0
-            print(f"  {i + 1}. {r['team']:12s} +{r['bonus']}")
+            print(f"  {i + 1}. {r['team']:17s} +{r['bonus']}")
         result["final"] = {"matches": final, "table": final_rows}
 
     with open(os.path.join(out, "tournament.json"), "w") as fh:

@@ -7,6 +7,7 @@ swarm - command line of swarm-lab.
   swarm run my_team [--live]             one run (live 2D view with --live)
   swarm eval my_team [--seeds 1-10]      several seeds: CSV tables and a figure
   swarm optimize my_team [--algo hill]   train the parameters of team.json (fitness.py)
+  swarm pack my_team                     the zip to deliver (team.json, agent.py, fitness.py)
   swarm match my_team rival [--jobs 4]   a match as in the tournament (every seed on both sides)
   swarm tournament teams/ --rules R      the tournament (the facilitator runs it)
   swarm highlights my_team rival --seed 1   a video of the key moments of a game (ffmpeg)
@@ -41,12 +42,12 @@ def parse_seeds(text):
 
 
 # --- new -------------------------------------------------------------------------
-NAME_RULE = "up to 10 letters, digits or _"
+NAME_RULE = "up to 16 letters, digits or _"
 
 
 def team_name_ok(folder):
     import re
-    return re.fullmatch(r"[A-Za-z0-9_]{1,10}", os.path.basename(os.path.abspath(folder))) is not None
+    return re.fullmatch(r"[A-Za-z0-9_]{1,16}", os.path.basename(os.path.abspath(folder))) is not None
 
 
 def template_version(path):
@@ -434,8 +435,8 @@ def print_summary(r):
     for tag in ("a", "b"):
         if f"{tag}_team" not in r:
             continue
-        print(f"  {r[tag + '_team']:12s} in its U {r[tag + '_in_u']:2d}   stopped outside {r[tag + '_stopped_outside']:2d}"
-              f"   in the rival's U {r[tag + '_in_rival_u']:2d}   first {r[tag + '_first_s']} s"
+        print(f"  {r[tag + '_team']:17s} in its U {r[tag + '_in_u']:2d}   stopped outside {r[tag + '_stopped_outside']:2d}"
+              f"   in the rival's U {r[tag + '_in_rival_u']:2d}   first {'-' if r[tag + '_first_s'] is None else str(r[tag + '_first_s']) + ' s'}"
               f"   time to 5: " + ("not reached" if r[tag + "_time_to_5"] is None else f"{r[tag + '_time_to_5']} s"))
 
 
@@ -472,7 +473,7 @@ def cmd_eval(a):
     figure(runs, s, os.path.join(out, "eval.png"))
     print("\nmean +- standard deviation over the seeds")
     for team, d in summ.items():
-        print(f"  {team:12s} in its U {d['in_u_mean']:.2f} +- {d['in_u_sd']:.2f}   "
+        print(f"  {team:17s} in its U {d['in_u_mean']:.2f} +- {d['in_u_sd']:.2f}   "
               f"stopped outside {d['stopped_outside_mean']:.2f} +- {d['stopped_outside_sd']:.2f}   "
               f"reached 5 in {d['reached_5']} of {len(runs)} runs")
     j = lambda name: os.path.join(out, name)                     # noqa: E731
@@ -540,6 +541,9 @@ def build_parser():
     p.add_argument("folder")
     p = sub.add_parser("check", help="installation, team.json, agent.py and its COMPLETE sections")
     p.add_argument("folder", nargs="?")
+    p = sub.add_parser("pack", help="the zip to deliver: team.json, agent.py and fitness.py, after check")
+    p.add_argument("folder")
+    p.add_argument("--out", default=None, help="zip file (default: <team>.zip here)")
     p = sub.add_parser("man", help="manual of the parameters; topics: layers, signals, jam, percepts, action, memory")
     p.add_argument("name", nargs="?")
     for name in ("run", "eval"):
@@ -577,6 +581,30 @@ def cmd_optimize(a):
     return run(a)
 
 
+DELIVERY = ("team.json", "agent.py", "fitness.py")
+
+
+def cmd_pack(a):
+    """The zip to deliver: only team.json, agent.py and fitness.py, after swarm check."""
+    import zipfile
+    folder = a.folder.rstrip("/\\")
+    name = os.path.basename(os.path.abspath(folder))
+    missing = [f for f in DELIVERY if not os.path.isfile(os.path.join(folder, f))]
+    if missing:
+        sys.exit(f"{folder} has no {', '.join(missing)}: the delivery needs {', '.join(DELIVERY)}"
+                 + (" (swarm optimize copies fitness.py the first time)" if "fitness.py" in missing else ""))
+    print(f"checking {folder} before packing ...\n")
+    if cmd_check(argparse.Namespace(folder=folder)) != 0:
+        sys.exit(f"\n{folder} does not pass swarm check: fix it before delivering (no zip made)")
+    out = a.out or f"{name}.zip"
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in DELIVERY:
+            z.write(os.path.join(folder, f), arcname=f"{name}/{f}")
+    print(f"\ncreated {out}: {', '.join(name + '/' + f for f in DELIVERY)}")
+    print(f"send it by email: subject 'Proyecto final - entrega - {name}'")
+    return 0
+
+
 def cmd_match(a):
     from .compete import cmd_match as run
     return run(a)
@@ -605,7 +633,7 @@ def cmd_replay3d(a):
 def main(argv=None):
     a = build_parser().parse_args(argv)
     return {"new": cmd_new, "check": cmd_check, "man": cmd_man, "run": cmd_run, "eval": cmd_eval,
-            "optimize": cmd_optimize, "match": cmd_match, "tournament": cmd_tournament,
+            "optimize": cmd_optimize, "match": cmd_match, "tournament": cmd_tournament, "pack": cmd_pack,
             "highlights": cmd_highlights, "show": cmd_show,
             "replay3d": cmd_replay3d}[a.cmd](a) or 0
 
