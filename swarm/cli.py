@@ -567,6 +567,8 @@ def build_parser():
     add_highlights(sub)
     from .show import add_parser as add_show
     add_show(sub)
+    from .replay3d import add_parser as add_replay3d
+    add_replay3d(sub)
     return ap
 
 
@@ -595,11 +597,17 @@ def cmd_show(a):
     return run(a)
 
 
+def cmd_replay3d(a):
+    from .replay3d import cmd_replay3d as run
+    return run(a)
+
+
 def main(argv=None):
     a = build_parser().parse_args(argv)
     return {"new": cmd_new, "check": cmd_check, "man": cmd_man, "run": cmd_run, "eval": cmd_eval,
             "optimize": cmd_optimize, "match": cmd_match, "tournament": cmd_tournament,
-            "highlights": cmd_highlights, "show": cmd_show}[a.cmd](a) or 0
+            "highlights": cmd_highlights, "show": cmd_show,
+            "replay3d": cmd_replay3d}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":

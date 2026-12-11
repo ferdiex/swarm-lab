@@ -89,7 +89,7 @@ class MatchView:
             y0 = 0.74 - 0.30 * k
             a.add_patch(self.plt.Rectangle((0, y0 - 0.20), 0.05, 0.20, color=HAT_RGB.get(team.hat, "k"),
                                            transform=a.transAxes))
-            side = "home" if team.hat == "blue" else "away"
+            side = "left U" if team.hat == "blue" else "right U"
             a.text(0.08, y0, f"{team.name}  ({team.hat} hat, {side})", fontsize=14, fontweight="bold", va="top")
             a.text(0.08, y0 - 0.09, f"{s[tag + '_in_u']:2d}/{m.robots_per_team} in its U   "
                    f"{s[tag + '_stopped_outside']:2d} stopped outside", fontsize=12, va="top")

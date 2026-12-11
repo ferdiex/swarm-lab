@@ -134,7 +134,7 @@ class Board:
         for k, t in enumerate(s["teams"]):
             y = 80 + 110 * k
             pygame.draw.rect(scr, HAT[t["hat"]], (x0, y, 14, 70))
-            side = "home" if t["hat"] == "blue" else "away"
+            side = "left U" if t["hat"] == "blue" else "right U"
             scr.blit(f["b"].render(f"{t['name']}  ({t['hat']} hat, {side})", True, TEXT, BG), (x0 + 26, y))
             scr.blit(f["big"].render(f"{st['in_u'][k]}", True, HAT[t["hat"]], BG), (x0 + 26, y + 26))
             scr.blit(f["n"].render(f"/{s['per_team']} in its U    {st['stopped'][k]} stopped outside",
