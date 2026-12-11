@@ -26,6 +26,17 @@ the facilitator's tools for the tournament and the final. Before delivering:
 if you trained, copy `best_team.json` over `team.json` (the tournament reads
 `team.json`; `swarm check` warns you), then make the zip with `swarm pack my_team`.
 
+## Project documents (in Spanish)
+
+The course documents and presentations, also sent by email, are in
+[`docs/proyecto/`](docs/proyecto/):
+
+| | document | presentation |
+|---|---|---|
+| Part 1 | [parte1_documento.pdf](docs/proyecto/parte1_documento.pdf) | [parte1_presentacion.pdf](docs/proyecto/parte1_presentacion.pdf) |
+| Part 2 | [parte2_documento.pdf](docs/proyecto/parte2_documento.pdf) | [parte2_presentacion.pdf](docs/proyecto/parte2_presentacion.pdf) |
+| Tournament and delivery | [torneo_documento.pdf](docs/proyecto/torneo_documento.pdf) | [torneo_presentacion.pdf](docs/proyecto/torneo_presentacion.pdf) |
+
 ## Install
 
 No installation possible? Use the Google Colab notebook (no live view; your
