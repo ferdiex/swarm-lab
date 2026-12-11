@@ -30,6 +30,7 @@ SLOW = 0.5                  # game seconds per video second
 BEFORE, AFTER = 5.0, 2.0    # s of game before and after the goal
 TRAIL = 4.0                 # s of path drawn behind the robot
 STAY = 2.0                  # s a robot must stay in its U for its entry to be a goal
+LIFT = 0.0025               # m: the detailed model's wheels reach 2 mm below its base; rest them on the floor
 HAT_RGBA = {"blue": (0.12, 0.47, 0.71, 1), "orange": (1.0, 0.5, 0.05, 1)}
 HAT_BGR = {"blue": (180, 119, 31), "orange": (14, 127, 255)}
 
@@ -94,7 +95,7 @@ class Scene:
             box((x, y, z), (sx, sy, 0.05), (0.69, 0.16, 0.22, 1))                         # arena walls
         for (x0, x1, y0, y1), black in zip(rec["food"], rec["black"]):
             g = 0.13 if black else 0.56
-            box(((x0 + x1) / 2, (y0 + y1) / 2, 0.0006), (abs(x1 - x0) / 2, (y1 - y0) / 2, 0.0006), (g, g, g, 1))
+            box(((x0 + x1) / 2, (y0 + y1) / 2, 0.00015), (abs(x1 - x0) / 2, (y1 - y0) / 2, 0.00015), (g, g, g, 1))
         for x, y, wd, ht in rec["walls"]:
             box((x + wd / 2, y + ht / 2, 0.05), (wd / 2, ht / 2, 0.05), (0.33, 0.33, 0.33, 1))   # U walls
         urdf = os.path.join(os.path.dirname(os.path.abspath(Wd.__file__)), "..", "robots", "epuck.urdf")
@@ -128,9 +129,9 @@ class Scene:
         BODY_LED_ON_COLOR, COLORS = self.led_colors
         for i, (x, y, yaw) in enumerate(poses):
             q = p.getQuaternionFromEuler([0, 0, yaw])
-            p.resetBasePositionAndOrientation(self.robots[i], [x, y, 0.0], q)
-            p.resetBasePositionAndOrientation(self.hats[i], [x, y, 0.054], q)
-            ring_z = 0.048 if leds[i] == "red" else -1
+            p.resetBasePositionAndOrientation(self.robots[i], [x, y, LIFT], q)
+            p.resetBasePositionAndOrientation(self.hats[i], [x, y, 0.054 + LIFT], q)
+            ring_z = 0.048 + LIFT if leds[i] == "red" else -1
             p.resetBasePositionAndOrientation(self.rings[i], [x, y, ring_z], q)
             if leds[i] != self.led_state[i] and self.leds[i] is not None:
                 col = BODY_LED_ON_COLOR if leds[i] == "green" else COLORS["body_led"]
@@ -157,6 +158,42 @@ def project(pts, view, proj):
     ndc = P[:, :3] / P[:, 3:4]
     px = np.c_[(ndc[:, 0] + 1) / 2 * W, (1 - ndc[:, 1]) / 2 * H]
     return px, ok
+
+
+GAP = 0.03                  # m between footprints along the path
+RING = np.array([[math.cos(a), math.sin(a)] for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)])
+
+
+def footprints(img, rec, i, s, t, view, proj, color):
+    """The path of robot i in the last TRAIL s as footprints on the floor: a flat disc
+    every GAP m travelled, seen in perspective; the older, the smaller and fainter.
+    None under the robot itself."""
+    import cv2
+    dt = rec["t"][1] - rec["t"][0]
+    first = max(0, s - int(TRAIL / dt))
+    x_now, y_now = rec["poses"][s][i][:2]
+    levels, last = {}, None                                           # opacity level -> polygons
+    for k in range(s, first - 1, -1):                                 # from now back in time
+        x, y = rec["poses"][k][i][:2]
+        if math.hypot(x - x_now, y - y_now) < 0.045:                  # under the robot
+            continue
+        if last is not None and math.hypot(x - last[0], y - last[1]) < GAP:
+            continue
+        last = (x, y)
+        age = (t - rec["t"][k]) / TRAIL                               # 0 new .. 1 old
+        r = 0.009 - 0.004 * min(1.0, age)
+        ring = np.c_[x + r * RING[:, 0], y + r * RING[:, 1], np.full(len(RING), 0.002)]
+        px, ok = project(ring, view, proj)
+        if not ok.all():
+            continue
+        level = min(3, int(age * 4))                                  # 4 levels of fading
+        levels.setdefault(level, []).append(px.round().astype(np.int32))
+    for level, polys in levels.items():
+        over = img.copy()
+        cv2.fillPoly(over, polys, color, cv2.LINE_AA)
+        alpha = (0.95, 0.75, 0.5, 0.3)[level]
+        img = cv2.addWeighted(over, alpha, img, 1 - alpha, 0)
+    return img
 
 
 def lerp_pose(a, b, u):
@@ -196,14 +233,7 @@ def render_goal(rec, goal, path, quiet=False):
         want = np.array([rx + out_dir * 0.50, ry - 0.30, 0.36])
         cam = want if cam is None else cam + 0.08 * (want - cam)
         img, view, proj = scene.shot(cam.tolist(), target.tolist())
-        # the path of the robot on the floor
-        s_from = max(0, int((t - TRAIL) / dt))
-        trail = np.array([[p_[i][0], p_[i][1], 0.003] for p_ in rec["poses"][s_from:s + 1]] + [[rx, ry, 0.003]])
-        if len(trail) > 1:
-            px, ok = project(trail, view, proj)
-            pts = px[ok].round().astype(np.int32)
-            if len(pts) > 1:
-                cv2.polylines(img, [pts.reshape(-1, 1, 2)], False, HAT_BGR[team["hat"]], 4, cv2.LINE_AA)
+        img = footprints(img, rec, i, s, t, view, proj, HAT_BGR[team["hat"]])
         # the captions
         score = rec["in_u"][s]
         sc = [sum(score[j] for j in range(rec["n"]) if rec["team_of"][j] == kk) for kk in (0, 1)]
